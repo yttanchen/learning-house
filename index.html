@@ -2326,7 +2326,8 @@ ST.wrong=ST.wrong.filter(k=>ALLQ[k]);}
 const SK='hq-quiz-v1';
 let ST={best:{},wrong:[],fey:true,year:'',seen:{},big:false};
 try{const s=JSON.parse(localStorage.getItem(SK)||'null');if(s&&typeof s==='object')ST=Object.assign(ST,s);}catch(e){}
-const save=()=>{try{localStorage.setItem(SK,JSON.stringify(ST));}catch(e){}};
+const store=()=>{try{localStorage.setItem(SK,JSON.stringify(ST));}catch(e){}};
+const save=()=>{store();cloudTouch();};
 if(!Array.isArray(ST.wrong))ST.wrong=[];if(ST.year==='orig'&&!Object.values(BANK).some(z=>z.pool.some(q=>!isOff(q))))ST.year='';if(!ST.seen||typeof ST.seen!=='object')ST.seen={};
 const applyFs=()=>{try{if(ST.big)document.documentElement.setAttribute('data-fs','big');else document.documentElement.removeAttribute('data-fs');}catch(e){}};applyFs();
 const seenQ=q=>!!ST.seen[keyOf(q)];
@@ -2355,6 +2356,91 @@ function pickQs(id){
   if(id==='wrong')return fresh(ST.wrong.map(k=>ALLQ[k])).slice(0,QN).sort((a,b)=>LV.indexOf(a.lv)-LV.indexOf(b.lv));
   return planPick(poolFor(id,y),{基礎:5,進階:5,挑戰:5},QN);}
 function countFor(id){const y=ST.year;if(id==='mix')return ORDER.reduce((a,k)=>a+poolFor(k,y).length,0);if(id==='wrong')return ST.wrong.length;return poolFor(id,y).length;}
+
+/* ---------- cloud sync (Firebase, guest mode) ---------- */
+// No accounts: a random 16-character sync code names the record, and whoever has the code can open it.
+// The web config is public by design; firestore.rules allows access by exact code only, never listing.
+const FB={apiKey:'AIzaSyD4tcbbh69CKI0mti8o-ivzoWhzDY-ivqE',authDomain:'learning-house-def1b.firebaseapp.com',projectId:'learning-house-def1b',appId:'1:368116588837:web:92cd0f0842084cfdafbacc'};
+const FBV='https://www.gstatic.com/firebasejs/12.0.0/';
+const CK='hq-sync-code',CA='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const CL={api:null,code:'',st:'off',msg:'',timer:0,busy:false,again:false,el:null};
+try{CL.code=localStorage.getItem(CK)||'';}catch(e){}
+const codeFmt=c=>c.replace(/(.{4})(?=.)/g,'$1-');
+const codeClean=s=>String(s).toUpperCase().replace(/[^A-Z0-9]/g,'');
+const codeOk=c=>c.length===16&&[...c].every(x=>CA.includes(x));
+function codeNew(){let s='';const lim=256-256%CA.length;while(s.length<16)for(const b of crypto.getRandomValues(new Uint8Array(24)))if(b<lim&&s.length<16)s+=CA[b%CA.length];return s;}
+const emptyRec=()=>({best:{},wrong:[],seen:[],fey:true,big:false,year:''});
+const pack=()=>JSON.parse(JSON.stringify({best:ST.best||{},wrong:ST.wrong,seen:Object.keys(ST.seen),fey:!!ST.fey,big:!!ST.big,year:ST.year||''}));
+// three-way merge: replay on top of r (cloud) whatever l (this device) changed since b (last sync)
+function merge3(b,l,r){
+  const B=b||emptyRec(),set=(x,y,z)=>{const X=new Set(x),Y=new Set(y),o=new Set(z);y.forEach(k=>{if(!X.has(k))o.add(k);});x.forEach(k=>{if(!Y.has(k))o.delete(k);});return [...o];};
+  const best=Object.assign({},r.best);
+  for(const k in l.best){const n=l.best[k],p=B.best[k],c=best[k];if(p&&p.s===n.s&&p.t===n.t)continue;if(!c||n.s/n.t>c.s/c.t)best[k]=n;}
+  const one=k=>b&&l[k]!==b[k]?l[k]:r[k];
+  return {best,wrong:set(B.wrong,l.wrong,r.wrong),seen:set(B.seen,l.seen,r.seen),fey:one('fey'),big:one('big'),year:one('year')};}
+const known=m=>Object.assign({},m,{wrong:m.wrong.filter(k=>ALLQ[k])});
+// the sync base lives inside ST so that records and base are always written together (safe with several tabs)
+function cloudApply(m,base){
+  const was=JSON.stringify(pack()),k=known(m);
+  ST.best=k.best;ST.wrong=k.wrong;ST.seen={};k.seen.forEach(x=>{ST.seen[x]=1;});ST.fey=k.fey;ST.big=k.big;ST.year=k.year;
+  ST.base=known(base);store();
+  if(JSON.stringify(pack())!==was){applyFs();if(pq.style.display==='block'&&!pq.classList.contains('inq'))home();}}
+function cloudTouch(){if(!CL.code)return;clearTimeout(CL.timer);CL.timer=setTimeout(cloudSync,6000);}
+async function cloudApi(){
+  if(CL.api)return CL.api;
+  const [A,D]=await Promise.all(['app','firestore-lite'].map(n=>import(FBV+'firebase-'+n+'.js')));
+  if(CL.api)return CL.api;
+  const db=D.getFirestore(A.initializeApp(FB)),read=s=>s.exists()?Object.assign(emptyRec(),JSON.parse(s.data().d)):null;
+  return CL.api={
+    has:async c=>(await D.getDoc(D.doc(db,'codes',c))).exists(),
+    tx:(c,f)=>D.runTransaction(db,async t=>{const ref=D.doc(db,'codes',c),r=read(await t.get(ref)),m=f(r);
+      if(!r||JSON.stringify(m)!==JSON.stringify(r))t.set(ref,{d:JSON.stringify(m),t:D.serverTimestamp()});return m;})};}
+async function cloudSync(){
+  clearTimeout(CL.timer);if(!CL.code)return false;if(CL.busy){CL.again=true;return false;}
+  CL.busy=true;cloudState('sync');const code=CL.code;let ok=false;
+  try{
+    const api=await cloudApi(),sent=pack(),base=ST.baseCode===code&&ST.base||null;
+    const m=await api.tx(code,r=>r?merge3(base,sent,r):sent);
+    if(CL.code===code){ST.baseCode=code;cloudApply(merge3(sent,pack(),m),m);ok=true;cloudState('ok');}
+  }catch(e){console.warn('cloud sync',e);if(CL.code===code)cloudState('err','還沒同步成功，紀錄先留在這台裝置，連上網路後會再試。');}
+  CL.busy=false;if(CL.again){CL.again=false;cloudTouch();}
+  return ok;}
+function cloudState(st,msg){CL.st=st;CL.msg=msg||'';cloudDraw();}
+function cloudUse(c){CL.code=c;try{if(c)localStorage.setItem(CK,c);else localStorage.removeItem(CK);}catch(e){}}
+async function cloudCreate(){
+  if(CL.busy)return;cloudUse(codeNew());
+  if(!await cloudSync()){cloudUse('');cloudState('off','現在連不上雲端，請確認網路後再試一次。');}}
+async function cloudJoin(v){
+  const c=codeClean(v);if(!codeOk(c)){cloudState('enter','同步碼是 16 個英文字母和數字，請再檢查一次。');return;}
+  cloudState('join');
+  try{if(!await(await cloudApi()).has(c)){cloudState('enter','找不到這組同步碼，請再檢查一次。');return;}}
+  catch(e){console.warn('cloud join',e);cloudState('enter','現在連不上雲端，請確認網路後再試一次。');return;}
+  cloudUse(c);await cloudSync();}
+function cloudStop(){if(CL.busy)return;clearTimeout(CL.timer);cloudUse('');delete ST.base;delete ST.baseCode;store();cloudState('off');}
+function cloudDraw(){
+  const w=CL.el;if(!w)return;w.innerHTML='';w.className='rec';
+  const say=t=>w.appendChild(hh('p','',t)),btn=(t,f,off,yes)=>{const b=hh('button','recb'+(yes?' yes':''),t);b.disabled=!!off;b.onclick=f;w.appendChild(b);return b;};
+  if(CL.st==='enter'||CL.st==='join'){
+    say(CL.msg||'輸入另一台裝置上的同步碼。這台裝置現有的紀錄會合併進去。');
+    const i=document.createElement('input');i.setAttribute('aria-label','同步碼');i.placeholder='XXXX-XXXX-XXXX-XXXX';i.autocomplete='off';i.spellcheck=false;i.value=CL.typed||'';i.disabled=CL.st==='join';
+    i.style.cssText='font:inherit;font-size:16px;flex:1 1 220px;min-width:0;padding:8px 10px;border:1.5px solid var(--ink);border-radius:4px;background:transparent;color:var(--ink);text-transform:uppercase';
+    i.oninput=()=>{CL.typed=i.value;};i.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter'&&!e.isComposing)cloudJoin(i.value);};w.appendChild(i);
+    btn(CL.st==='join'?'連接中……':'連接',()=>cloudJoin(i.value),CL.st==='join');btn('取消',()=>cloudState('off'),CL.st==='join');
+  }else if(CL.st==='stop'){
+    w.className='rec ask';say('停止後，這台裝置的紀錄會留著，但不再同步。請先記下同步碼 '+codeFmt(CL.code)+'，弄丟就無法再打開雲端的紀錄。');
+    btn('取消',()=>cloudState('ok'));btn('停止同步',cloudStop,false,true);
+  }else if(CL.code){
+    const syn=CL.st==='sync';
+    say(CL.msg||(CL.st!=='ok'?'同步中……':'紀錄已同步到雲端。'));
+    const p=say('同步碼：');p.appendChild(hh('b','',codeFmt(CL.code)));p.appendChild(document.createTextNode('。在另一台裝置輸入這組碼就能接著做。拿到碼的人都能看到並修改這份紀錄，請不要公開。'));
+    const c=btn('複製同步碼',async()=>{try{await navigator.clipboard.writeText(codeFmt(CL.code));c.textContent='已複製';}catch(e){c.textContent='請手動抄下';}});
+    btn('立即同步',cloudSync,syn);btn('停止同步',()=>cloudState('stop'),syn);
+  }else{
+    say(CL.msg||'不用登入。開啟後會拿到一組同步碼，換裝置時輸入它，最佳成績、錯題本和做題進度就能接著用。不開啟的話，紀錄只留在這台裝置。');
+    btn('開啟雲端同步',cloudCreate);btn('我有同步碼',()=>{CL.typed='';cloudState('enter');});}}
+addEventListener('online',()=>cloudSync());
+document.addEventListener('visibilitychange',()=>{if(CL.st!=='stop')cloudSync();});
+if(CL.code)setTimeout(cloudSync,1500);
 
 /* ---------- home ---------- */
 function home(){
@@ -2400,6 +2486,7 @@ function home(){
   rec.appendChild(recBtn('清空錯題本（'+ST.wrong.length+' 題）',ST.wrong.length,'確定要清空錯題本的 '+ST.wrong.length+' 題嗎？清空後就找不回來了。',()=>{ST.wrong=[];}));
   rec.appendChild(recBtn('重設做題進度（做過 '+nSeen+' 題）',nSeen,'確定要重設做題進度嗎？做過的 '+nSeen+' 題會變回「沒做過」，最佳成績和錯題本不受影響。',()=>{ST.seen={};}));
   app.appendChild(rec);
+  if(FB){app.appendChild(hh('div','sec','雲端同步'));CL.el=hh('div','rec');app.appendChild(CL.el);cloudDraw();}
 
   app.appendChild(hh('p','foot','需要看圖、看表的題目暫不收錄。答案與解析由 AI 解答，尚未對照官方解答，請以大考中心公布的答案為準。'));
 }
