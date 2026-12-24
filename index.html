@@ -485,6 +485,14 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #pq .card .prog u{display:block;height:3px;background:var(--rule);text-decoration:none;overflow:hidden}
 #pq .card .prog i{display:block;height:100%;width:0;min-width:0;background:var(--ink);font-size:0;border:0;border-radius:0;margin:0;padding:0;box-shadow:none}
 #pq .card .prog i[style*="width: 0%"]{visibility:hidden}
+#wc .wcsy{font-size:14px;font-weight:700;letter-spacing:.2em;margin:18px 0 6px}
+#wc .rec{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 8px}
+#wc .rec p{flex:1 1 100%;margin:0 0 4px;font-size:13px;line-height:1.7;color:var(--ink2)}
+#wc .rec p b{color:var(--ink)}
+#wc .rec.ask{border:1.5px solid var(--pen);border-radius:4px;padding:12px 14px;justify-content:flex-end}
+#wc .recb{font:inherit;font-size:14px;font-weight:700;padding:10px 14px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);border-radius:4px;cursor:pointer}
+#wc .recb[disabled]{opacity:.4;cursor:default}
+#wc .recb.yes{background:var(--pen);border-color:var(--pen);color:var(--paper)}
 #pq .rec{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 #pq .rec p{flex:1 1 100%;margin:0 0 4px;font-size:14px;line-height:1.7;color:var(--ink)}
 #pq .rec.ask{border:1.5px solid var(--pen);padding:12px 14px;justify-content:flex-end}
@@ -637,6 +645,7 @@ window.addEventListener('load',function(){var f=document.fonts&&document.fonts.r
 <p class="wcs">放學回到家，屋子裡一個人也沒有……<br>跟著媽媽留下的紙條，一間一間房間闖關吧！</p>
 <section class="cv-sec cv-start"><h2>選擇玩法</h2>
 <div class="wcm"><button id="wcgo">進入小屋<small>3D 邊逛邊闖關，走到挑戰點答題</small></button><button id="wcpq">純答題<small>不進房子，直接選科目、年度作答</small></button></div>
+<h3 class="wcsy">雲端同步</h3><div class="rec" id="wcsync"></div>
 </section>
 <section class="cv-sec"><h2>作答說明</h2>
 <ol class="cv-ol">
@@ -2417,8 +2426,9 @@ async function cloudJoin(v){
   catch(e){console.warn('cloud join',e);cloudState('enter','現在連不上雲端，請確認網路後再試一次。');return;}
   cloudUse(c);await cloudSync();}
 function cloudStop(){if(CL.busy)return;clearTimeout(CL.timer);cloudUse('');delete ST.base;delete ST.baseCode;store();cloudState('off');}
-function cloudDraw(){
-  const w=CL.el;if(!w)return;w.innerHTML='';w.className='rec';
+function cloudDraw(){[CL.el,CL.start].forEach(w=>{if(w)cloudPanel(w);});}
+function cloudPanel(w){
+  w.innerHTML='';w.className='rec';
   const say=t=>w.appendChild(hh('p','',t)),btn=(t,f,off,yes)=>{const b=hh('button','recb'+(yes?' yes':''),t);b.disabled=!!off;b.onclick=f;w.appendChild(b);return b;};
   if(CL.st==='enter'||CL.st==='join'){
     say(CL.msg||'輸入另一台裝置上的同步碼。這台裝置現有的紀錄會合併進去。');
@@ -2440,6 +2450,7 @@ function cloudDraw(){
     btn('開啟雲端同步',cloudCreate);btn('我有同步碼',()=>{CL.typed='';cloudState('enter');});}}
 addEventListener('online',()=>cloudSync());
 document.addEventListener('visibilitychange',()=>{if(CL.st!=='stop')cloudSync();});
+CL.start=document.getElementById('wcsync');cloudDraw();
 if(CL.code)setTimeout(cloudSync,1500);
 
 /* ---------- home ---------- */
