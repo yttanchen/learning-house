@@ -1095,10 +1095,17 @@ html.soft>body>canvas{filter:blur(3px);transform:scale(1.03)}
 #wc .recb,#wc .rec.ask{border-radius:var(--rs);border:1px solid var(--rule);background:var(--card)}
 #wc .rec.ask{border-color:var(--pen)}
 .cover.more .cv-head{margin-bottom:8px}
+/* account */
+#wcacc{justify-self:start;min-height:48px;max-width:100%;padding:0 4px;border:0;background:none;color:var(--acx);font:inherit;font-size:16px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+.cover.more #wcacc{display:none}
+#wc .cover:not(.more) .wcm{row-gap:14px}
+#wc .cover:not(.more) #wcmore{margin-top:-10px}
+#wc .rec:not(.ask) .recb.yes,html #pq .rec:not(.ask) .recb.yes{background:var(--act);border-color:var(--bar);color:var(--acton)}
 </style>
 </head>
 <body>
 <div id="ld" role="status" aria-live="polite"><p class="ld-name">學習小屋</p><div class="ld-row" aria-hidden="true"><i>A</i><i>B</i><i>C</i><i>D</i></div><p class="ld-txt">載入中</p></div>
+<script>try{var w=localStorage.getItem("hq-swap");if(w){["hq-quiz-v1","lh-story-v2","lh-life-v1","lh-match","hq-sync-code","hq-owner","hq-swap"].forEach(function(k){localStorage.removeItem(k);});if(w!=="-")localStorage.setItem("hq-owner",w);}}catch(e){}</script>
 <script id="ldjs">(function(){var t0=Date.now(),done=false;function go(){if(done)return;done=true;var w=Math.max(0,800-(Date.now()-t0));setTimeout(function(){var l=document.getElementById('ld');if(l)l.className='done';document.documentElement.classList.add('ready');setTimeout(function(){if(l)l.style.display='none';},520);},w);}
 window.addEventListener('load',function(){var f=document.fonts&&document.fonts.ready;if(f&&window.Promise){Promise.race([f,new Promise(function(r){setTimeout(r,2500);})]).then(go,go);}else go();});setTimeout(go,7000);})();</script>
 <div id="ui"><button data-m="out">外觀</button><button data-m="cut" class="on">剖面</button><button data-m="f1">一樓</button><button data-m="f2">二樓</button></div>
@@ -1111,8 +1118,8 @@ window.addEventListener('load',function(){var f=document.fonts&&document.fonts.r
 <h1 class="wct">學習小屋</h1>
 <p class="wcs">最後一次模擬考，沒有一間學校可以上。<br>8 月 31 日還有補考，這個暑假是最後的機會。</p>
 <section class="cv-sec cv-start"><h2>選擇玩法</h2>
-<div class="wcm"><button id="wcback">回首頁</button><button id="wcgo">單機劇情<small id="wcgos">從模擬考那天開始，用 62 天準備補考</small></button><button id="wcpq">純答題<small>不進房子，直接選題作答</small></button><button id="wcmt">連線比賽<small>2 到 4 個朋友，同時寫一樣的 10 題</small></button><button id="wcre">重看開場劇情</button><button id="wcsnd"></button><button id="wcmore">更多</button></div>
-<h3 class="wcsy">雲端同步</h3><div class="rec" id="wcsync"></div>
+<div class="wcm"><button id="wcback">回首頁</button><button id="wcgo">單機劇情<small id="wcgos">從模擬考那天開始，用 62 天準備補考</small></button><button id="wcpq">純答題<small>不進房子，直接選題作答</small></button><button id="wcmt">連線比賽<small>2 到 4 個朋友，同時寫一樣的 10 題</small></button><button id="wcre">重看開場劇情</button><button id="wcsnd"></button><button id="wcacc">用 Google 登入</button><button id="wcmore">更多</button></div>
+<h3 class="wcsy">帳號與雲端同步</h3><div class="rec" id="wcsync"></div>
 </section>
 <section class="cv-sec"><h2>作答說明</h2>
 <ol class="cv-ol">
@@ -2918,7 +2925,7 @@ document.getElementById('wcgo').addEventListener('click',()=>{wcClose();storyBeg
 {const re=document.getElementById('wcre');re.addEventListener('click',()=>{wcClose();storyBegin(true);});
  coverText();}
 {const cv=document.querySelector('.cover'),go=on=>{cv.classList.toggle('more',on);replay(cv,'swap');wcEl.scrollTop=0;SND.play('page');document.getElementById(on?'wcback':'wcmore').focus({preventScroll:true});};
- document.getElementById('wcmore').addEventListener('click',()=>go(true));document.getElementById('wcback').addEventListener('click',()=>go(false));}
+ document.getElementById('wcmore').addEventListener('click',()=>{go(true);HQ.acct();});document.getElementById('wcacc').addEventListener('click',()=>{go(true);HQ.acct();document.getElementById('wcsync').scrollIntoView({block:'center'});});document.getElementById('wcback').addEventListener('click',()=>go(false));}
 function coverText(){if(!SV.done)return;document.querySelector('.cover').classList.add('played');document.getElementById('wcre').style.display='block';document.getElementById('wcgos').textContent=SV.day<62?'繼續 '+dateTxt(SV.day)+'，離補考還有 '+(62-SV.day)+' 天':'繼續 '+dateTxt(62)+'，補考日';}
 wcEl.addEventListener('pointerdown',e=>e.stopPropagation());
 function qzShow(on){if(!on)PAD.use('');if(!on&&qzOpen)sheetOut(qzEl);qzOpen=on;qzEl.style.display=on?'block':'none';if(on){qbox.innerHTML='';replay(qzEl,'enter');}joyX=joyY=0;if(on)qzEl.scrollTop=0;else{joyEl.style.visibility='visible';S.name='';}}
@@ -3232,8 +3239,8 @@ const codeFmt=c=>c.replace(/(.{4})(?=.)/g,'$1-');
 const codeClean=s=>String(s).toUpperCase().replace(/[^A-Z0-9]/g,'');
 const codeOk=c=>c.length===16&&[...c].every(x=>CA.includes(x));
 function codeNew(){let s='';const lim=256-256%CA.length;while(s.length<16)for(const b of crypto.getRandomValues(new Uint8Array(24)))if(b<lim&&s.length<16)s+=CA[b%CA.length];return s;}
-const emptyRec=()=>({life:null,con:{},cs:[],cr:[],hist:{},diag:[],best:{},wrong:[],seen:[],fey:true,big:false,year:''});
-const pack=()=>JSON.parse(JSON.stringify({life:HQ.life?HQ.life.pack():null,con:ST.con,cs:ST.cs,cr:ST.cr,hist:ST.hist||{},diag:ST.diag||[],best:ST.best||{},wrong:ST.wrong,seen:Object.keys(ST.seen),fey:!!ST.fey,big:!!ST.big,year:ST.year||''}));
+const emptyRec=()=>({life:null,con:{},cs:[],cr:[],hist:{},diag:[],best:{},wrong:[],seen:[],fey:true,big:false,year:'',nick:''});
+const pack=()=>JSON.parse(JSON.stringify({life:HQ.life?HQ.life.pack():null,con:ST.con,cs:ST.cs,cr:ST.cr,hist:ST.hist||{},diag:ST.diag||[],best:ST.best||{},wrong:ST.wrong,seen:Object.keys(ST.seen),fey:!!ST.fey,big:!!ST.big,year:ST.year||'',nick:HQ.nick?HQ.nick.get():''}));
 // three-way merge: replay on top of r (cloud) whatever l (this device) changed since b (last sync)
 function merge3(b,l,r){
   const B=b||emptyRec(),set=(x,y,z)=>{const X=new Set(x),Y=new Set(y),o=new Set(z);y.forEach(k=>{if(!X.has(k))o.add(k);});x.forEach(k=>{if(!Y.has(k))o.delete(k);});return [...o];};
@@ -3244,34 +3251,83 @@ function merge3(b,l,r){
   const con={},bc=B.con||{},lc=l.con||{},rc=r.con||{};for(const k of new Set([...Object.keys(lc),...Object.keys(rc)])){const v=lc[k]!==bc[k]?lc[k]:rc[k];if(v)con[k]=v;}
   const D=x=>(x.diag||[]).map(d=>JSON.stringify(d)),diag=set(D(B),D(l),D(r)).map(x=>JSON.parse(x)).sort((a,b)=>a.t-b.t).slice(-8);
   const js=x=>JSON.stringify(x||null),life=js(l.life)===js(B.life)?r.life:!r.life||js(r.life)===js(B.life)||(l.life&&l.life.t>=r.life.t)?l.life:r.life;
-  return {life:life||null,con,cs:set(B.cs||[],l.cs||[],r.cs||[]),cr:set(B.cr||[],l.cr||[],r.cr||[]),hist,diag,best,wrong:set(B.wrong,l.wrong,r.wrong),seen:set(B.seen,l.seen,r.seen),fey:one('fey'),big:one('big'),year:one('year')};}
+  return {life:life||null,con,cs:set(B.cs||[],l.cs||[],r.cs||[]),cr:set(B.cr||[],l.cr||[],r.cr||[]),hist,diag,best,wrong:set(B.wrong,l.wrong,r.wrong),seen:set(B.seen,l.seen,r.seen),fey:one('fey'),big:one('big'),year:one('year'),nick:b&&(l.nick||'')!==(b.nick||'')?l.nick||'':r.nick||l.nick||''};}
 const known=m=>Object.assign({},m,{wrong:m.wrong.filter(k=>ALLQ[k])});
 // the sync base lives inside ST so that records and base are always written together (safe with several tabs)
 function cloudApply(m,base){
   const was=JSON.stringify(pack()),k=known(m);
-  ST.best=k.best;ST.wrong=k.wrong;if(k.life&&HQ.life&&JSON.stringify(k.life)!==JSON.stringify(HQ.life.pack()))HQ.life.apply(k.life);ST.hist=k.hist||{};ST.diag=k.diag||[];ST.con=k.con||{};ST.cs=k.cs||[];ST.cr=k.cr||[];ST.seen={};k.seen.forEach(x=>{ST.seen[x]=1;});ST.fey=k.fey;ST.big=k.big;ST.year=k.year;
+  ST.best=k.best;ST.wrong=k.wrong;if(k.life&&HQ.life&&JSON.stringify(k.life)!==JSON.stringify(HQ.life.pack()))HQ.life.apply(k.life);ST.hist=k.hist||{};ST.diag=k.diag||[];ST.con=k.con||{};ST.cs=k.cs||[];ST.cr=k.cr||[];ST.seen={};k.seen.forEach(x=>{ST.seen[x]=1;});ST.fey=k.fey;ST.big=k.big;ST.year=k.year;if(HQ.nick)HQ.nick.set(k.nick||'');
   ST.base=known(base);store();
   if(JSON.stringify(pack())!==was){applyFs();if(pq.style.display==='block'&&!pq.classList.contains('inq'))home();}}
+/* ---------- Google account: the record follows the account; the sync code stays as the way without an account ---------- */
+// hq-acct: the account signed in here. hq-owner: the account whose record this device holds, so two people never get mixed
+const AC={lib:null,load:null,user:null,want:'',busy:false,msg:'',pend:null};
+const acGet=k=>{try{return localStorage.getItem(k)||'';}catch(e){return'';}},acSet=(k,v)=>{try{if(v)localStorage.setItem(k,v);else localStorage.removeItem(k);}catch(e){}};
+AC.want=acGet('hq-acct');
+const clKey=()=>AC.user?'u:'+AC.user.uid:AC.want||AC.pend?'':CL.code;
+const acWeb=/\bLine\/|FBAN|FBAV|Instagram|MicroMessenger|; wv\)/i.test(navigator.userAgent);   // Google refuses to sign in inside these apps' own browsers
+function acLoad(){return AC.load||(AC.load=(async()=>{
+  const [A,U]=await Promise.all(['app','auth'].map(n=>import(FBV+'firebase-'+n+'.js'))),a=U.getAuth(A.initializeApp(FB));
+  await a.authStateReady();AC.lib={U,a};U.onAuthStateChanged(a,acState);cloudDraw();})().catch(e=>{console.warn('sign-in',e);AC.load=null;AC.msg='現在連不上 Google 登入，請確認網路後再試一次。';cloudDraw();}));}
+async function acState(u){
+  if(!u){AC.user=AC.pend=null;AC.want='';acSet('hq-acct','');cloudDraw();acName();return;}
+  if(AC.user&&AC.user.uid===u.uid)return;
+  const own=acGet('hq-owner');
+  if(own&&own!==u.uid){AC.pend=u;AC.want='';acSet('hq-acct','');cloudDraw();return;}
+  if(!own&&CL.code&&!AC.want){for(let i=0;CL.busy&&i<100;i++)await new Promise(r=>setTimeout(r,200));await cloudSync();}              // first sign-in here: fetch the newest record of the code before moving on
+  if(!AC.lib.a.currentUser||AC.lib.a.currentUser.uid!==u.uid)return;
+  AC.user=u;AC.want=u.uid;AC.msg='';acSet('hq-acct',u.uid);acSet('hq-owner',u.uid);acName();cloudSync();}
+function acIn(){
+  if(!AC.lib||AC.busy)return;AC.busy=true;AC.msg='';const{U,a}=AC.lib,p=new U.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});
+  const run=U.signInWithPopup(a,p);cloudDraw();                   // the window must open inside the tap itself
+  run.then(()=>{},e=>{const c=e&&e.code||'';console.warn('sign-in',c);
+    AC.msg=/closed-by-user|cancelled-popup/.test(c)?'登入視窗關掉了，還沒登入。':/popup-blocked/.test(c)?'瀏覽器擋住了登入視窗。請允許這個網站開啟彈出式視窗，再按一次。':/network/.test(c)?'現在連不上 Google，請確認網路後再試一次。':/operation-not-allowed|configuration-not-found|unauthorized-domain/.test(c)?'這個網站的 Google 登入還沒開啟。':'沒有登入成功，請再試一次。';})
+   .then(()=>{AC.busy=false;cloudDraw();});}
+async function acOut(wipe){
+  if(CL.busy)return;clearTimeout(CL.timer);
+  if(wipe){if(!await cloudSync()){cloudState('out','還沒同步到雲端，先不清除。連上網路後再試一次。');return;}acSet('hq-swap','-');}
+  try{await AC.lib.U.signOut(AC.lib.a);}catch(e){acSet('hq-swap','');cloudState('out','沒有登出成功，請再試一次。');return;}
+  if(wipe){acSet('hq-acct','');location.reload();return;}
+  cloudState('off');if(CL.code)cloudSync();}
+function acSwap(){acSet('hq-swap',AC.pend.uid);acSet('hq-acct',AC.pend.uid);location.reload();}
+async function acNo(){try{await AC.lib.U.signOut(AC.lib.a);}catch(e){}AC.pend=null;AC.msg='';cloudDraw();}
+function acName(){const b=document.getElementById('wcacc');if(b)b.textContent=AC.user?'帳號：'+(AC.user.displayName||AC.user.email||'已登入'):'用 Google 登入';}
+// the account part of the panel; false = draw the sync-code panel below it as before
+function acPanel(w,say,btn){
+  if(CL.st==='enter'||CL.st==='join'||CL.st==='stop'&&!AC.user)return false;
+  if(AC.pend){w.className='rec ask';say('你用 '+(AC.pend.email||'另一個帳號')+' 登入，但這台裝置上的紀錄是另一個帳號的。改用這個帳號的話，這台裝置上原本的紀錄會清掉，另一個帳號已經同步到雲端的部分不受影響。');btn('取消登入',acNo);btn('改用這個帳號',acSwap,false,true);return true;}
+  if(AC.user){
+    if(CL.st==='out'){w.className='rec ask';say(CL.msg||'登出後，這台裝置的紀錄會留著，但不再跟帳號同步。如果別人也會用這台裝置，請選「登出並清除」。');btn('取消',()=>cloudState('ok'));btn('登出並清除這台的紀錄',()=>acOut(true));btn('登出',()=>acOut(false),false,true);return true;}
+    const syn=CL.st==='sync',p=say('已登入：');p.appendChild(hh('b','',AC.user.email||AC.user.displayName||'Google 帳號'));
+    say(CL.msg||(CL.st!=='ok'?'同步中……':'進度和比賽暱稱已同步到你的帳號。在其他裝置登入同一個帳號就能接著做。'));
+    btn('立即同步',cloudSync,syn);btn('匯入同步碼的紀錄',()=>{CL.typed='';cloudState('enter');},syn);btn('登出',()=>cloudState('out'),syn);return true;}
+  if(AC.want){say(AC.msg||'登入中……');return true;}
+  if(AC.msg)say(AC.msg);else if(!CL.code)say('登入後，劇情進度、成績、錯題本和比賽暱稱會跟著你的帳號走，換裝置也能接著做。這台裝置現有的紀錄會合併進去。');
+  if(acWeb)say('這個 App 裡的瀏覽器不能用 Google 登入，請改用 Safari 或 Chrome 打開這個網址。');
+  else btn(AC.busy?'登入中……':AC.lib||!AC.load?'用 Google 登入':'準備中……',()=>{if(AC.lib)acIn();else acLoad();},AC.busy||!!AC.load&&!AC.lib,true);
+  return false;}
+HQ.acct=()=>{acLoad();cloudDraw();};
 HQ.touch=()=>cloudTouch();
-function cloudTouch(){if(!CL.code)return;clearTimeout(CL.timer);CL.timer=setTimeout(cloudSync,6000);}
+function cloudTouch(){if(!clKey())return;clearTimeout(CL.timer);CL.timer=setTimeout(cloudSync,6000);}
 async function cloudApi(){
   if(CL.api)return CL.api;
   const [A,D]=await Promise.all(['app','firestore-lite'].map(n=>import(FBV+'firebase-'+n+'.js')));
   if(CL.api)return CL.api;
   const db=D.getFirestore(A.initializeApp(FB)),read=s=>s.exists()?Object.assign(emptyRec(),JSON.parse(s.data().d)):null;
+  const at=k=>k.startsWith('u:')?D.doc(db,'users',k.slice(2)):D.doc(db,'codes',k);
   return CL.api={
-    has:async c=>(await D.getDoc(D.doc(db,'codes',c))).exists(),
-    tx:(c,f)=>D.runTransaction(db,async t=>{const ref=D.doc(db,'codes',c),r=read(await t.get(ref)),m=f(r);
+    get:async c=>read(await D.getDoc(at(c))),
+    tx:(c,f)=>D.runTransaction(db,async t=>{const ref=at(c),r=read(await t.get(ref)),m=f(r);
       if(!r||JSON.stringify(m)!==JSON.stringify(r))t.set(ref,{d:JSON.stringify(m),t:D.serverTimestamp()});return m;})};}
 async function cloudSync(){
-  clearTimeout(CL.timer);if(!CL.code)return false;if(CL.busy){CL.again=true;return false;}
-  CL.busy=true;cloudState('sync');const code=CL.code;let ok=false;
+  clearTimeout(CL.timer);if(!clKey())return false;if(CL.busy){CL.again=true;return false;}
+  CL.busy=true;cloudState('sync');const code=clKey();let ok=false;
   try{
     const api=await cloudApi(),sent=pack(),base=ST.baseCode===code&&ST.base||null;
     const m=await api.tx(code,r=>r?merge3(base,sent,r):sent);
-    if(CL.code===code){ST.baseCode=code;cloudApply(merge3(sent,pack(),m),m);ok=true;cloudState('ok');}
-  }catch(e){console.warn('cloud sync',e);if(CL.code===code)cloudState('err','還沒同步成功，紀錄先留在這台裝置，連上網路後會再試。');}
-  CL.busy=false;if(CL.again){CL.again=false;cloudTouch();}
+    if(clKey()===code){ST.baseCode=code;cloudApply(merge3(sent,pack(),m),m);ok=true;cloudState('ok');}
+  }catch(e){console.warn('cloud sync',e);if(clKey()===code)cloudState('err','還沒同步成功，紀錄先留在這台裝置，連上網路後會再試。');}
+  CL.busy=false;if(CL.again){CL.again=false;cloudTouch();}if(clKey()&&clKey()!==code)cloudTouch();
   return ok;}
 function cloudState(st,msg){CL.st=st;CL.msg=msg||'';cloudDraw();}
 function cloudUse(c){CL.code=c;try{if(c)localStorage.setItem(CK,c);else localStorage.removeItem(CK);}catch(e){}}
@@ -3281,20 +3337,22 @@ async function cloudCreate(){
 async function cloudJoin(v){
   const c=codeClean(v);if(!codeOk(c)){cloudState('enter','同步碼是 16 個英文字母和數字，請再檢查一次。');return;}
   cloudState('join');
-  try{if(!await(await cloudApi()).has(c)){cloudState('enter','找不到這組同步碼，請再檢查一次。');return;}}
+  let old;try{old=await(await cloudApi()).get(c);if(!old){cloudState('enter','找不到這組同步碼，請再檢查一次。');return;}}
   catch(e){console.warn('cloud join',e);cloudState('enter','現在連不上雲端，請確認網路後再試一次。');return;}
+  if(AC.user){const b=ST.base;cloudApply(merge3(null,pack(),old),b||emptyRec());if(!b){delete ST.base;store();}await cloudSync();return;}
   cloudUse(c);await cloudSync();}
 function cloudStop(){if(CL.busy)return;clearTimeout(CL.timer);cloudUse('');delete ST.base;delete ST.baseCode;store();cloudState('off');}
 function cloudDraw(){[CL.el,CL.start].forEach(w=>{if(w)cloudPanel(w);});}
 function cloudPanel(w){
   w.innerHTML='';w.className='rec';
   const say=t=>w.appendChild(hh('p','',t)),btn=(t,f,off,yes)=>{const b=hh('button','recb'+(yes?' yes':''),t);b.disabled=!!off;b.onclick=f;w.appendChild(b);return b;};
+  if(acPanel(w,say,btn))return;
   if(CL.st==='enter'||CL.st==='join'){
     say(CL.msg||'輸入另一台裝置上的同步碼。這台裝置現有的紀錄會合併進去。');
     const i=document.createElement('input');i.setAttribute('aria-label','同步碼');i.placeholder='XXXX-XXXX-XXXX-XXXX';i.autocomplete='off';i.spellcheck=false;i.value=CL.typed||'';i.disabled=CL.st==='join';
     i.style.cssText='font:inherit;font-size:16px;flex:1 1 220px;min-width:0;padding:8px 10px;border:1.5px solid var(--ink);border-radius:4px;background:transparent;color:var(--ink);text-transform:uppercase';
     i.oninput=()=>{CL.typed=i.value;};i.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter'&&!e.isComposing)cloudJoin(i.value);};w.appendChild(i);
-    btn(CL.st==='join'?'連接中……':'連接',()=>cloudJoin(i.value),CL.st==='join');btn('取消',()=>cloudState('off'),CL.st==='join');
+    btn(CL.st==='join'?'連接中……':'連接',()=>cloudJoin(i.value),CL.st==='join');btn('取消',()=>cloudState(AC.user?'ok':'off'),CL.st==='join');
   }else if(CL.st==='stop'){
     w.className='rec ask';say('停止後，這台裝置的紀錄會留著，但不再同步。請先記下同步碼 '+codeFmt(CL.code)+'，弄丟就無法再打開雲端的紀錄。');
     btn('取消',()=>cloudState('ok'));btn('停止同步',cloudStop,false,true);
@@ -3305,12 +3363,12 @@ function cloudPanel(w){
     const c=btn('複製同步碼',async()=>{try{await navigator.clipboard.writeText(codeFmt(CL.code));c.textContent='已複製';}catch(e){c.textContent='請手動抄下';}});
     btn('立即同步',cloudSync,syn);btn('停止同步',()=>cloudState('stop'),syn);
   }else{
-    say(CL.msg||'不用登入。開啟後會拿到一組同步碼，換裝置時輸入它，劇情進度、最佳成績、錯題本、弱點和做題進度就能接著用。不開啟的話，紀錄只留在這台裝置。');
-    btn('開啟雲端同步',cloudCreate);btn('我有同步碼',()=>{CL.typed='';cloudState('enter');});}}
+    say(CL.msg||'不想登入的話，可以改用同步碼：開啟後會拿到一組碼，換裝置時輸入它就能接著做。兩種都不用，紀錄就只留在這台裝置。');
+    btn('改用同步碼',cloudCreate);btn('我有同步碼',()=>{CL.typed='';cloudState('enter');});}}
 addEventListener('online',()=>cloudSync());
-document.addEventListener('visibilitychange',()=>{if(CL.st!=='stop')cloudSync();});
+document.addEventListener('visibilitychange',()=>{if(!/stop|out|enter|join/.test(CL.st))cloudSync();});
 CL.start=document.getElementById('wcsync');cloudDraw();
-if(CL.code)setTimeout(cloudSync,1500);
+if(AC.want)setTimeout(acLoad,800);else if(CL.code)setTimeout(cloudSync,1500);
 
 /* ---------- units, weak points and the four ways of picking questions ---------- */
 // 概念 -> 單元：題庫的概念標籤太細（一千多種），弱點分析改用單元統計。規則由上往下，第一個符合的算數，最後一項接住其餘。
@@ -3561,7 +3619,7 @@ function more(){
   rec.appendChild(recBtn('清空錯題本（'+ST.wrong.length+' 題）',ST.wrong.length,'確定要清空錯題本的 '+ST.wrong.length+' 題嗎？清空後就找不回來了。',()=>{ST.wrong=[];}));
   rec.appendChild(recBtn('重設做題進度（做過 '+nSeen+' 題）',nSeen,'確定要重設做題進度嗎？做過的 '+nSeen+' 題會變回「沒做過」，弱點分析和摸底考成績也會清空，最佳成績和錯題本不受影響。',()=>{ST.seen={};ST.hist={};ST.diag=[];ST.con={};ST.cr=[];}));
   app.appendChild(rec);
-  if(FB){app.appendChild(hh('div','sec','雲端同步'));CL.el=hh('div','rec');app.appendChild(CL.el);cloudDraw();}
+  if(FB){app.appendChild(hh('div','sec','帳號與雲端同步'));CL.el=hh('div','rec');app.appendChild(CL.el);HQ.acct();cloudDraw();}
 
   app.appendChild(hh('p','foot','需要看圖、看表的題目暫不收錄。答案與解析由 AI 解答，尚未對照官方解答，請以大考中心公布的答案為準；英文的答案取自官方參考答案，解析由 AI 撰寫。'));
 }
@@ -3926,7 +3984,8 @@ const MT_N=10,MT_Q=90000,MT_R=15000,MT_GO=4000,MT_GONE=30000,MT_BEAT=10000,MT_LI
 const MT_LV=['綜合','基礎','進階','挑戰'],MT_K='lh-match';
 const MT={api:null,code:'',pid:'',seat:-1,name:'',room:null,ps:[null,null,null,null],off:0,rtt:1e9,un:[],tick:0,key:'',sent:0,ack:0,since:0,cond:'',busy:false,noted:{},live:false,turn:0,ui:{}};
 {let s={};try{s=JSON.parse(localStorage.getItem(MT_K))||{};}catch(e){}MT.name=typeof s.n==='string'?s.n.slice(0,8):'';MT.last=s.c&&s.p&&Date.now()-s.t<MT_LIFE?s:null;MT.pid=s.p||'';}
-const mtKeep=()=>{try{localStorage.setItem(MT_K,JSON.stringify({n:MT.name,p:MT.pid,c:MT.code,t:Date.now()}));}catch(e){}};
+HQ.nick={get:()=>MT.name,set:n=>{if(MT.code||n===MT.name)return;MT.name=String(n).slice(0,8);mtKeep();}};
+let mtNick=MT.name;const mtKeep=()=>{if(MT.name!==mtNick){mtNick=MT.name;if(HQ.touch)HQ.touch();}try{localStorage.setItem(MT_K,JSON.stringify({n:MT.name,p:MT.pid,c:MT.code,t:Date.now()}));}catch(e){}};
 const mtRand=(n,A)=>{let s='';while(s.length<n)for(const b of crypto.getRandomValues(new Uint8Array(24)))if(b<256-256%A.length&&s.length<n)s+=A[b%A.length];return s;};
 const mtNow=()=>Date.now()+MT.off,mtMs=t=>t&&t.toMillis?t.toMillis():0;
 async function mtApi(){
