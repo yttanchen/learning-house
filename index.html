@@ -1101,6 +1101,13 @@ html.soft>body>canvas{filter:blur(3px);transform:scale(1.03)}
 #wc .cover:not(.more) .wcm{row-gap:14px}
 #wc .cover:not(.more) #wcmore{margin-top:-10px}
 #wc .rec:not(.ask) .recb.yes,html #pq .rec:not(.ask) .recb.yes{background:var(--act);border-color:var(--bar);color:var(--acton)}
+#wcup{justify-self:start;display:block;min-height:48px;padding:0 4px;border:0;background:none;color:var(--acx);font:inherit;font-size:16px;cursor:pointer;text-align:left}
+#wcups{display:block;font-size:13px;color:var(--ink2)}
+#wcups:empty{display:none}
+#wcups.bad{color:var(--red)}
+.cover.more #wcup{display:none!important}
+#wc .cover:not(.more) #wcup{margin-top:-10px}
+#wc .cover:not(.more) #wcup:has(#wcups:not(:empty))+#wcmore{margin-top:0}
 </style>
 </head>
 <body>
@@ -1118,7 +1125,7 @@ window.addEventListener('load',function(){var f=document.fonts&&document.fonts.r
 <h1 class="wct">學習小屋</h1>
 <p class="wcs">最後一次模擬考，沒有一間學校可以上。<br>8 月 31 日還有補考，這個暑假是最後的機會。</p>
 <section class="cv-sec cv-start"><h2>選擇玩法</h2>
-<div class="wcm"><button id="wcback">回首頁</button><button id="wcgo">單機劇情<small id="wcgos">從模擬考那天開始，用 62 天準備補考</small></button><button id="wcpq">純答題<small>不進房子，直接選題作答</small></button><button id="wcmt">連線比賽<small>2 到 4 個朋友，同時寫一樣的 10 題</small></button><button id="wcre">重看開場劇情</button><button id="wcsnd"></button><button id="wcacc">用 Google 登入</button><button id="wcmore">更多</button></div>
+<div class="wcm"><button id="wcback">回首頁</button><button id="wcgo">單機劇情<small id="wcgos">從模擬考那天開始，用 62 天準備補考</small></button><button id="wcpq">純答題<small>不進房子，直接選題作答</small></button><button id="wcmt">連線比賽<small>2 到 4 個朋友，同時寫一樣的 10 題</small></button><button id="wcre">重看開場劇情</button><button id="wcsnd"></button><button id="wcacc">用 Google 登入</button><button id="wcup">上傳進度到雲端<span id="wcups" role="status"></span></button><button id="wcmore">更多</button></div>
 <h3 class="wcsy">帳號與雲端同步</h3><div class="rec" id="wcsync"></div>
 </section>
 <section class="cv-sec"><h2>作答說明</h2>
@@ -3300,12 +3307,30 @@ function acPanel(w,say,btn){
     if(CL.st==='out'){w.className='rec ask';say(CL.msg||'登出後，這台裝置的紀錄會留著，但不再跟帳號同步。如果別人也會用這台裝置，請選「登出並清除」。');btn('取消',()=>cloudState('ok'));btn('登出並清除這台的紀錄',()=>acOut(true));btn('登出',()=>acOut(false),false,true);return true;}
     const syn=CL.st==='sync',p=say('已登入：');p.appendChild(hh('b','',AC.user.email||AC.user.displayName||'Google 帳號'));
     say(CL.msg||(CL.st!=='ok'?'同步中……':'進度和比賽暱稱已同步到你的帳號。在其他裝置登入同一個帳號就能接著做。'));
-    btn('立即同步',cloudSync,syn);btn('匯入同步碼的紀錄',()=>{CL.typed='';cloudState('enter');},syn);btn('登出',()=>cloudState('out'),syn);return true;}
+    btn(CL.up?'上傳中……':'上傳進度到雲端',cloudUp,syn||CL.up,true);btn('匯入同步碼的紀錄',()=>{CL.typed='';cloudState('enter');},syn);btn('登出',()=>cloudState('out'),syn);return true;}
   if(AC.want){say(AC.msg||'登入中……');return true;}
   if(AC.msg)say(AC.msg);else if(!CL.code)say('登入後，劇情進度、成績、錯題本和比賽暱稱會跟著你的帳號走，換裝置也能接著做。這台裝置現有的紀錄會合併進去。');
   if(acWeb)say('這個 App 裡的瀏覽器不能用 Google 登入，請改用 Safari 或 Chrome 打開這個網址。');
   else btn(AC.busy?'登入中……':AC.lib||!AC.load?'用 Google 登入':'準備中……',()=>{if(AC.lib)acIn();else acLoad();},AC.busy||!!AC.load&&!AC.lib,true);
   return false;}
+// the button 上傳進度到雲端, on the first page and in the panel: sends the record now and says how it went
+const upNote=(t,bad)=>{const s=document.getElementById('wcups');if(s){s.textContent=t;s.classList.toggle('bad',!!bad);}};
+async function cloudUp(){
+  if(CL.up)return;
+  if(!AC.want&&!clKey()){if(!AC.pend)AC.msg='要先登入，或開啟同步碼，才能把進度上傳到雲端。';document.getElementById('wcacc').click();return;}
+  CL.up=true;upNote('上傳中……');clearTimeout(CL.timer);let ok=false;
+  const wait=async(f,s)=>{for(let i=0;i<s*5&&!f();i++)await new Promise(r=>setTimeout(r,200));};
+  try{
+    if(navigator.onLine!==false){
+      if(AC.want&&!AC.user){await acLoad();await wait(()=>AC.user||!AC.want,10);}
+      await wait(()=>!CL.busy,20);
+      if(clKey())ok=await cloudSync();
+    }
+  }catch(e){console.warn('upload',e);}
+  CL.up=false;
+  const now=new Date(),t=ok?'已上傳到雲端（'+now.getHours()+':'+String(now.getMinutes()).padStart(2,'0')+'）。':'沒有上傳成功，進度還留在這台裝置。請確認網路後再按一次。';
+  upNote(t,!ok);cloudState(ok?'ok':'err',t);}
+{const b=document.getElementById('wcup');if(b)b.addEventListener('click',cloudUp);}
 HQ.acct=()=>{acLoad();cloudDraw();};
 HQ.touch=()=>cloudTouch();
 function cloudTouch(){if(!clKey())return;clearTimeout(CL.timer);CL.timer=setTimeout(cloudSync,6000);}
@@ -3361,7 +3386,7 @@ function cloudPanel(w){
     say(CL.msg||(CL.st!=='ok'?'同步中……':'紀錄已同步到雲端。'));
     const p=say('同步碼：');p.appendChild(hh('b','',codeFmt(CL.code)));p.appendChild(document.createTextNode('。在另一台裝置輸入這組碼就能接著做。拿到碼的人都能看到並修改這份紀錄，請不要公開。'));
     const c=btn('複製同步碼',async()=>{try{await navigator.clipboard.writeText(codeFmt(CL.code));c.textContent='已複製';}catch(e){c.textContent='請手動抄下';}});
-    btn('立即同步',cloudSync,syn);btn('停止同步',()=>cloudState('stop'),syn);
+    btn(CL.up?'上傳中……':'上傳進度到雲端',cloudUp,syn||CL.up,true);btn('停止同步',()=>cloudState('stop'),syn);
   }else{
     say(CL.msg||'不想登入的話，可以改用同步碼：開啟後會拿到一組碼，換裝置時輸入它就能接著做。兩種都不用，紀錄就只留在這台裝置。');
     btn('改用同步碼',cloudCreate);btn('我有同步碼',()=>{CL.typed='';cloudState('enter');});}}
